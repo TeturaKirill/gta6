@@ -5,8 +5,7 @@ from constants import CHUNK_SIZE, VIEW_RADIUS, CLEAN_DIST
 class ChunkManager:
     def __init__(self):
         self.generator = ChunkGenerator()
-        self.buildings = {}   # (cx, cy) -> pygame.Rect
-        self.colors = {}      # (cx, cy) -> color
+        self.chunks = {}
         self.loaded = set()
 
     def update(self, player_pos):
@@ -17,20 +16,21 @@ class ChunkManager:
             for dy in range(-VIEW_RADIUS, VIEW_RADIUS + 1):
                 key = (cx0 + dx, cy0 + dy)
                 if key not in self.loaded:
-                    self._load(key)
+                    self.chunks[key] = self.generator.generate(*key)
+                    self.loaded.add(key)
 
         for key in list(self.loaded):
             if abs(key[0] - cx0) > CLEAN_DIST or abs(key[1] - cy0) > CLEAN_DIST:
-                self._unload(key)
+                del self.chunks[key]
+                self.loaded.discard(key)
 
-    def _load(self, key):
-        cx, cy = key
-        building, color = self.generator.generate(cx, cy)
-        self.buildings[key] = building
-        self.colors[key] = color
-        self.loaded.add(key)
-
-    def _unload(self, key):
-        del self.buildings[key]
-        del self.colors[key]
-        self.loaded.discard(key)
+    def solids_near(self, pos):
+        cx = int(pos.x // CHUNK_SIZE)
+        cy = int(pos.y // CHUNK_SIZE)
+        result = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                chunk = self.chunks.get((cx + dx, cy + dy))
+                if chunk:
+                    result.extend(chunk["solids"])
+        return result

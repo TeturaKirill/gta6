@@ -1,58 +1,72 @@
 import pygame
-from pygame.locals import QUIT
-
-from constants import SCREEN_SIZE, TRACK_CLEANUP_INTERVAL_MS
-from world.chunk_manager import ChunkManager
-from entities.car import Car
-from systems.collision import CollisionDetector
-from systems.tracks import TrackSystem
-from systems.camera import Camera
+from pygame.locals import QUIT, KEYDOWN, K_RETURN, K_ESCAPE, K_r, K_m
+from constants import SCREEN_SIZE
+from systems.session import GameSession
 from rendering.renderer import Renderer
+from ui.menu import Menu
+from ui.hub import Hud
 
 
 class Game:
+    MENU = "menu"
+    PLAYING = "playing"
+    PAUSED = "paused"
+
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode(SCREEN_SIZE)
         pygame.display.set_caption("Infinite City Drive")
         self.clock = pygame.time.Clock()
-
-        self.chunk_manager = ChunkManager()
-        self.collision = CollisionDetector(self.chunk_manager)
-        self.car = Car(start_pos=(0, 200), start_angle=90)
-        self.track_system = TrackSystem(self.chunk_manager)
-        self.camera = Camera(SCREEN_SIZE)
-        self.renderer = Renderer(self.screen, self.camera)
-
-        self.last_cleanup = pygame.time.get_ticks()
+        self.session = GameSession()
+        self.renderer = Renderer(self.screen)
+        self.menu = Menu()
+        self.hud = Hud()
+        self.state = self.MENU
+        self.running = True
 
     def run(self):
-        running = True
-        while running:
-            for e in pygame.event.get():
-                if e.type == QUIT:
-                    running = False
-
-            keys = pygame.key.get_pressed()
-            self.car.handle_input(keys)
-            self.car.move(self.collision)
-            self.track_system.update(self.car)
-            self.chunk_manager.update(self.car.pos)
-            self.camera.follow(self.car.pos)
-
-            now = pygame.time.get_ticks()
-            if now - self.last_cleanup > TRACK_CLEANUP_INTERVAL_MS:
-                self.track_system.cleanup()
-                self.last_cleanup = now
-
-            self.renderer.clear()
-            self.renderer.draw_roads(self.chunk_manager)
-            self.renderer.draw_tracks(self.track_system)
-            self.renderer.draw_buildings(self.chunk_manager)
-            self.renderer.draw_car(self.car)
-            self.renderer.draw_hud(self.car)
-
+        while self.running:
+            self._handle_events(pygame.event.get())
+            if self.state == self.PLAYING:
+                self.session.update(pygame.key.get_pressed())
+            self._render()
             pygame.display.flip()
             self.clock.tick(60)
-
         pygame.quit()
+
+    def _handle_events(self, events):
+        for e in events:
+            if e.type == QUIT:
+                self.running = False
+            elif e.type == KEYDOWN:
+                self._on_key(e.key)
+
+    def _on_key(self, key):
+        if self.state == self.MENU:
+            if key == K_RETURN:
+                self.session.reset()
+                self.state = self.PLAYING
+            elif key == K_ESCAPE:
+                self.running = False
+        elif self.state == self.PLAYING:
+            if key == K_ESCAPE:
+                self.state = self.PAUSED
+            elif key == K_r:
+                self.session.reset()
+        elif self.state == self.PAUSED:
+            if key in (K_ESCAPE, K_RETURN):
+                self.state = self.PLAYING
+            elif key == K_r:
+                self.session.reset()
+                self.state = self.PLAYING
+            elif key == K_m:
+                self.state = self.MENU
+
+    def _render(self):
+        if self.state == self.MENU:
+            self.menu.draw_menu(self.screen)
+        else:
+            self.renderer.draw(self.session)
+            self.hud.draw(self.screen, self.session)
+            if self.state == self.PAUSED:
+                self.menu.draw_pause(self.screen)
