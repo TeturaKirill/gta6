@@ -29,11 +29,10 @@ def _snap(p):
 class PoliceCar(Car):
     def __init__(self, pos, angle):
         super().__init__(pos, angle)
-        self.acceleration = 0.13
+        self.acceleration = 0.11
         self.reverse_acceleration = 0.08
         self.max_reverse_speed = 2.5
         self.turn_speed = 3.4
-        self.base_max_speed = 5.0
         self.stuck_frames = 0
         self.reverse_timer = 0
         self.check_pos = Vector2(pos)
@@ -86,14 +85,13 @@ class PoliceCar(Car):
 
     def update(self, player, collision, others, engaged=True):
         self.engaged = engaged
+        self.max_speed = player.max_speed
         to_player = player.pos - self.pos
         dist = to_player.length()
 
         if engaged:
-            self.max_speed = self.base_max_speed * (1.12 if dist > 500 else 1.06)
             target = self._pick_target(player, collision, dist)
         else:
-            self.max_speed = self.base_max_speed
             away = self.pos - player.pos
             if away.length() < 1:
                 away = Vector2(1, 0)

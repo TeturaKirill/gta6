@@ -1,3 +1,4 @@
+import math
 import pygame
 from pygame import Vector2
 from constants import CHUNK_SIZE, TRACK_LIFETIME_MS, TRACK_SPACING
@@ -6,7 +7,7 @@ from constants import CHUNK_SIZE, TRACK_LIFETIME_MS, TRACK_SPACING
 class TrackSystem:
     def __init__(self, chunk_manager):
         self.chunk_manager = chunk_manager
-        self.tracks = {}   # (cx, cy) -> [(x, y, timestamp), ...]
+        self.tracks = {}
         self.last_pos = None
 
     def update(self, car):
@@ -26,10 +27,10 @@ class TrackSystem:
 
     def _add_tracks(self, pos, angle):
         now = pygame.time.get_ticks()
-        rad = __import__("math").radians(angle)
-        cos_a, sin_a = __import__("math").cos(rad), __import__("math").sin(rad)
+        rad = math.radians(angle)
+        cos_a, sin_a = math.cos(rad), math.sin(rad)
         for side in (-12, 12):
-            lx = -20 * cos_a - side * (-sin_a)
+            lx = -20 * cos_a - side * sin_a
             ly = -20 * sin_a + side * cos_a
             wx, wy = pos.x + lx, pos.y + ly
             key = (int(wx // CHUNK_SIZE), int(wy // CHUNK_SIZE))

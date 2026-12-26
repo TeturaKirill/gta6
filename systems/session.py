@@ -9,7 +9,8 @@ from systems.police_manager import PoliceManager
 from systems.contacts import ContactResolver
 from systems.roadblocks import RoadblockManager
 from systems.pursuit import PursuitDirector
-
+from systems.wanted import WantedSystem
+from systems.bust import BustSystem
 
 class GameSession:
     def __init__(self):
@@ -25,18 +26,30 @@ class GameSession:
         self.police = PoliceManager(self.collision)
         self.contacts = ContactResolver(self.collision)
         self.pursuit = PursuitDirector()
+        self.wanted = WantedSystem()
+        self.bust = BustSystem()
         self.last_cleanup = pygame.time.get_ticks()
         self.chunk_manager.update(self.car.pos)
         self.camera.follow(self.car.pos, self.car.angle)
 
     def update(self, keys):
+        if self.bust.crashed:
+            self.bust.update(self.car, self.police.cops, self.pursuit.chasing)
+            return
+
         self.car.handle_input(keys)
         self.car.move(self.collision)
         self.chunk_manager.update(self.car.pos)
         self.roadblocks.update(self.car)
+
+        was_chasing = self.pursuit.chasing
         self.pursuit.update()
+        if was_chasing and not self.pursuit.chasing:
+            self.wanted.on_chase_escaped()
+
         self.police.update(self.car, self.pursuit)
         self.contacts.resolve(self.car, self.police.cops)
+        self.bust.update(self.car, self.police.cops, self.pursuit.chasing)
         self.track_system.update(self.car)
         self.camera.follow(self.car.pos, self.car.angle)
         now = pygame.time.get_ticks()

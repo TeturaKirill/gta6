@@ -1,8 +1,7 @@
 import pygame
 
-
 class CollisionDetector:
-    def __init__(self, chunk_manager, roadblocks=None, hitbox_size=30):
+    def __init__(self, chunk_manager, roadblocks=None, hitbox_size=20):
         self.chunk_manager = chunk_manager
         self.roadblocks = roadblocks
         self.hitbox_size = hitbox_size

@@ -3,15 +3,18 @@ from pygame import Vector2
 
 
 class ContactResolver:
-    RADIUS = 18
+    RADIUS = 12
     RESTITUTION = 0.45
 
     def __init__(self, collision):
         self.collision = collision
+        self.busted = False
 
     def resolve(self, player, cops):
+        self.busted = False
         for cop in cops:
-            self._resolve_pair(player, cop)
+            if self._resolve_pair(player, cop):
+                self.busted = True
         for i in range(len(cops)):
             for j in range(i + 1, len(cops)):
                 self._resolve_pair(cops[i], cops[j])
@@ -21,7 +24,7 @@ class ContactResolver:
         dist = delta.length()
         min_dist = self.RADIUS * 2
         if dist >= min_dist:
-            return
+            return False
         n = delta / dist if dist > 0.001 else Vector2(1, 0)
         overlap = min_dist - dist
         self._separate(a, n, overlap / 2 + 0.2)
@@ -33,6 +36,7 @@ class ContactResolver:
             b.velocity = b.velocity - n * impulse
             self._sync_speed(a)
             self._sync_speed(b)
+        return True
 
     def _separate(self, car, direction, amount):
         new_pos = car.pos + direction * amount

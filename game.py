@@ -6,16 +6,16 @@ from rendering.renderer import Renderer
 from ui.menu import Menu
 from ui.hub import Hud
 
-
 class Game:
     MENU = "menu"
     PLAYING = "playing"
     PAUSED = "paused"
+    GAMEOVER = "gameover"
 
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode(SCREEN_SIZE)
-        pygame.display.set_caption("Infinite City Drive")
+        pygame.display.set_caption("Бесконечный город: Драйв")
         self.clock = pygame.time.Clock()
         self.session = GameSession()
         self.renderer = Renderer(self.screen)
@@ -29,6 +29,8 @@ class Game:
             self._handle_events(pygame.event.get())
             if self.state == self.PLAYING:
                 self.session.update(pygame.key.get_pressed())
+                if self.session.bust.busted:
+                    self.state = self.GAMEOVER
             self._render()
             pygame.display.flip()
             self.clock.tick(60)
@@ -61,6 +63,14 @@ class Game:
                 self.state = self.PLAYING
             elif key == K_m:
                 self.state = self.MENU
+        elif self.state == self.GAMEOVER:
+            if key in (K_RETURN, K_r):
+                self.session.reset()
+                self.state = self.PLAYING
+            elif key == K_m:
+                self.state = self.MENU
+            elif key == K_ESCAPE:
+                self.running = False
 
     def _render(self):
         if self.state == self.MENU:
@@ -70,3 +80,5 @@ class Game:
             self.hud.draw(self.screen, self.session)
             if self.state == self.PAUSED:
                 self.menu.draw_pause(self.screen)
+            elif self.state == self.GAMEOVER:
+                self.menu.draw_game_over(self.screen, self.session, self.hud)

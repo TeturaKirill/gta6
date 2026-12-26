@@ -1,6 +1,5 @@
 from pygame import Vector2
 
-
 class HeatSystem:
     MAX_LEVEL = 5
 

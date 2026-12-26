@@ -4,7 +4,6 @@ from constants import (GRASS, ROAD, MARKING, TRACK_FRESH, TRACK_OLD, DARK,
                        NAVY, WHITE, SIDEWALK, WATER, TREE_DARK, LINE, RED,
                        BLUE, ORANGE, CHUNK_SIZE)
 
-
 class Renderer:
     def __init__(self, screen):
         self.screen = screen
@@ -17,15 +16,15 @@ class Renderer:
         self._camera = session.camera
         if self.canvas is None:
             size = self._camera.canvas_size
-            self.bounds = self.canvas.get_rect()
             self.canvas = pygame.Surface((size, size))
+            self.bounds = self.canvas.get_rect()
         self.canvas.fill(GRASS)
         self._draw_roads(session.chunk_manager)
         self._draw_chunks(session.chunk_manager)
         self._draw_tracks(session.track_system)
         self._draw_roadblocks(session.roadblocks)
         self._draw_police(session.police.cops)
-        self._present(session.car)
+        self._present(session.car, getattr(session, "bust", None))
 
     def _pt(self, x, y):
         return self._camera.world_to_canvas((x, y))
@@ -161,11 +160,16 @@ class Renderer:
             pygame.draw.circle(self.canvas, c1, (sx + px * 8, sy + py * 8), 5)
             pygame.draw.circle(self.canvas, c2, (sx - px * 8, sy - py * 8), 5)
 
-    def _present(self, car):
+    def _present(self, car, bust=None):
         rotated = pygame.transform.rotate(self.canvas, self._camera.rotation())
-        self.screen.blit(rotated,
-                         rotated.get_rect(center=self._camera.screen_center))
+        cx, cy = self._camera.screen_center
+        # тряска камеры в момент аварии, затухает за ~0.2 секунды
+        if bust is not None and bust.crashed and not bust.busted:
+            k = max(0.0, 1.0 - bust.crash_age / 12.0) * 9
+            cx += math.sin(bust.crash_age * 47.0) * k
+            cy += math.cos(bust.crash_age * 31.0) * k
+        self.screen.blit(rotated, rotated.get_rect(center=(cx, cy)))
         if self._car_sprite is None:
             self._car_sprite = pygame.transform.rotate(car.image, 90)
         self.screen.blit(self._car_sprite,
-                         self._car_sprite.get_rect(center=self._camera.screen_center))
+                         self._car_sprite.get_rect(center=(cx, cy)))
